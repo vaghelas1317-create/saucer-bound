@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#211711">
+<title>SAUCER BOUND — A Monsoon Tabletop Adventure</title>
+<style>
+:root{--cream:#fff1d4;--gold:#f4bd62;--ink:#261810;--glass:rgba(34,22,15,.76)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#211711;color:var(--cream);font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#game{position:fixed;inset:0;overflow:hidden}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#705039,#211711 75%);z-index:20;transition:opacity .5s}
+.loadcard{text-align:center;padding:26px}.logo{font-weight:1000;letter-spacing:.13em;font-size:clamp(32px,8vw,76px);color:#ffe0a0;text-shadow:0 5px 0 #754323,0 12px 28px #130b07;line-height:1}
+.tag{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#f6c984;margin:14px 0 24px}
+.loader{height:5px;width:min(240px,65vw);background:#4a3022;border-radius:9px;margin:auto;overflow:hidden}.loader i{display:block;height:100%;width:40%;background:#ffcf78;border-radius:9px;animation:load 1s ease-in-out infinite alternate}
+@keyframes load{to{transform:translateX(150%)}}
+#hud{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.pill{background:var(--glass);border:1px solid #e9b86c55;border-radius:16px;padding:9px 13px;backdrop-filter:blur(12px);box-shadow:0 5px 20px #10090444;font-size:12px;color:#ffe7bd}
+.pill b{font-size:17px;color:#fff1d4;display:block;line-height:1.2}
+#timer{font-variant-numeric:tabular-nums}
+#meltbar{width:clamp(80px,18vw,180px);height:7px;border-radius:8px;background:#583d2c;margin-top:6px;overflow:hidden}#meltfill{height:100%;width:100%;background:linear-gradient(90deg,#ffdc8d,#ef8c50);transition:width .1s}
+#toast{position:absolute;top:22%;left:50%;transform:translate(-50%,-10px);opacity:0;background:#352116e8;border:1px solid #e9bd76;border-radius:30px;padding:10px 18px;font-weight:800;letter-spacing:.04em;transition:.25s;white-space:nowrap}
+#center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto}
+.panel{width:min(520px,calc(100vw - 34px));text-align:center;padding:clamp(22px,5vw,38px);border:1px solid #e7b86c77;border-radius:26px;background:linear-gradient(145deg,#422b1feF,#21150feF);box-shadow:0 25px 80px #100804aa;backdrop-filter:blur(14px)}
+.panel h1{font-size:clamp(36px,9vw,62px);margin:0;color:#ffe1a3;letter-spacing:.1em;text-shadow:0 4px #82502c}
+.panel p{color:#e8cba2;line-height:1.5;margin:12px auto 22px;max-width:390px}
+button{border:0;cursor:pointer;font:inherit;touch-action:manipulation}
+.primary{background:linear-gradient(#ffd88b,#eaa74f);color:#402513;padding:13px 25px;border-radius:30px;font-weight:1000;letter-spacing:.1em;box-shadow:0 5px 0 #965c2c,0 10px 22px #08050366}
+.secondary{background:#68432e;color:#ffe7c3;padding:10px 16px;border-radius:24px;border:1px solid #e7b86c66;font-weight:700}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+#bottom{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
+#hint{font-size:11px;max-width:210px;color:#f8dbad;background:#2b1a12b8;padding:8px 11px;border-radius:12px}
+#touchControls{display:none;align-items:flex-end;gap:14px;pointer-events:auto}
+#joy{width:112px;height:112px;border-radius:50%;background:#f9d69a22;border:2px solid #f7d49a88;position:relative;backdrop-filter:blur(6px)}
+#nub{position:absolute;width:44px;height:44px;border-radius:50%;background:#ffe0a5cc;border:2px solid #fff2cf;left:32px;top:32px;box-shadow:0 4px 12px #0005}
+#gust{height:62px;min-width:82px;border-radius:20px;background:linear-gradient(#f4bd62,#c47a39);color:#321c10;font-weight:1000;box-shadow:0 5px 0 #754323;padding:0 12px}
+#gust.active{filter:brightness(1.3);transform:translateY(3px);box-shadow:0 2px 0 #754323}
+#mute{pointer-events:auto;position:absolute;right:12px;bottom:max(12px,env(safe-area-inset-bottom));border-radius:50%;width:42px;height:42px;background:#2c1c14dd;color:#ffe3b2;border:1px solid #d8a65c}
+#fallback{display:none;position:absolute;inset:0;background:radial-gradient(#755036,#211711);padding:24px;place-items:center;text-align:center;z-index:10}
+#fallback .panel{max-width:480px}
+@media(pointer:coarse){#touchControls{display:flex}#hint{display:none}}
+@media(orientation:portrait) and (pointer:coarse){#bottom{align-items:flex-end}#joy{width:104px;height:104px}#nub{left:30px;top:30px}}
+</style>
+<script src="assets/three.min.js"></script>
+</head>
+<body>
+<div id="game">
+<div id="loading"><div class="loadcard"><div class="logo">SAUCER<br>BOUND</div><div class="tag">a tiny boat · a very big chai</div><div class="loader"><i></i></div><p style="font-size:12px;color:#f4d5a7;margin-top:15px">Warming the table…</p></div></div>
+<div id="hud">
+ <div class="top">
+  <div class="pill"><span id="stageName">TABLE 01</span><b id="stageTitle">The Breakfast Drift</b></div>
+  <div class="pill"><span>ICE LEFT</span><b id="iceText">100%</b><div id="meltbar"><div id="meltfill"></div></div></div>
+  <div class="pill"><span>TIME</span><b id="timer">00:00.0</b></div>
+ </div>
+ <div id="toast"></div>
+ <div id="bottom"><div id="hint">WASD / ARROWS steer · HOLD SPACE for Fan Gust</div><div id="touchControls"><div id="joy"><div id="nub"></div></div><button id="gust">✦ GUST</button></div></div>
+ <button id="mute" aria-label="Toggle sound">♫</button>
+</div>
+<div id="center"><div class="panel" id="menu">
+ <h1>SAUCER<br>BOUND</h1><p>One tiny paper boat. One enormous cup of spilled masala chai. And an ice cube that is very much on borrowed time.</p>
+ <p style="font-size:12px;letter-spacing:.1em;color:#f4bd62">STEER TO THE SAUCER · KEEP YOUR ICE ALIVE</p>
+ <button class="primary" id="start">SET SAIL</button>
+ </div></div>
+<div id="fallback"><div class="panel"><h1>SAUCER BOUND</h1><p>Your browser couldn't start the 3D view. You can still play a lightweight tabletop version below.</p><button class="primary" id="fallbackStart">PLAY MINI VERSION</button><div id="mini" style="display:none;margin-top:18px"><canvas id="minicanvas" width="320" height="420" style="width:100%;max-width:320px;height:auto;border-radius:16px;background:#9a623c"></canvas><p>Use arrow keys or drag to guide the boat to the saucer. Avoid the sugar cubes!</p></div></div></div>
+</div>
+<script type="module">
+const $=s=>document.querySelector(s);
+const loading=$('#loading'),hud=$('#hud'),center=$('#center'),menu=$('#menu'),fallback=$('#fallback');
+let THREE; let renderer,scene,camera,world,boat,ice,port,chai,clock,raf=0,playing=false,paused=false,done=false;
+let audioCtx=null,muted=false, gust=false, elapsed=0, melt=100, stage=0, best=JSON.parse(localStorage.getItem('saucerBoundBest')||'{}');
+let keys={}, steer={x:0,z:0}, joystick={active:false,x:0,z:0}, lowPerf=false, fpsFrames=0,fpsTime=0, quality=1;
+const stages=[
+ {name:'The Breakfast Drift',ice:100,rate:3.2,boat:[-7,5],ice:[-6,-5],port:[7,-5],hazards:[[-2,1,1.2,'sugar'],[2,-1,1.0,'biscuit'],[4,3,.8,'pod']],wind:0},
+ {name:'Biscuit Breakwater',ice:95,rate:3.7,boat:[-8,5],ice:[-7,-5],port:[8,-5],hazards:[[-4,1,1.4,'biscuit'],[0,2,1.1,'sugar'],[3,-2,1.2,'biscuit'],[5,3,.7,'pod']],wind:0},
+ {name:'The Spoonfall',ice:92,rate:4.1,boat:[-8,5],ice:[-7,-5],port:[8,-5],hazards:[[-4,0,1.3,'sugar'],[0,-1,1.1,'pod'],[4,2,1.4,'biscuit'],[1,4,.8,'pod']],wind:1},
+ {name:'Honeycomb Current',ice:90,rate:4.6,boat:[-8,5],ice:[-7,-5],port:[8,-5],hazards:[[-5,-1,1.3,'biscuit'],[-1,2,1.1,'sugar'],[3,0,1.2,'pod'],[5,4,1,'sugar']],wind:1},
+ {name:'The Last Teaspoon',ice:88,rate:5.1,boat:[-8,5],ice:[-7,-5],port:[8,-5],hazards:[[-5,1,1.3,'sugar'],[-2,-2,1.2,'biscuit'],[1,2,1.4,'pod'],[4,-1,1.3,'biscuit'],[5,4,1,'sugar']],wind:2}
+];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+function unlockAudio(){if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)()}if(audioCtx.state==='suspended')audioCtx.resume()}
+function tone(freq=440,dur=.08,type='sine',vol=.04,slide=0){if(!audioCtx||muted)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),audioCtx.currentTime+dur);g.gain.setValueAtTime(vol,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}
+function noise(dur=.12,vol=.025,filter=1200){if(!audioCtx||muted)return;let n=Math.floor(audioCtx.sampleRate*dur),b=audioCtx.createBuffer(1,n,audioCtx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;let s=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=filter;g.gain.setValueAtTime(vol,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);s.connect(f).connect(g).connect(audioCtx.destination);s.start()}
+function mat(color,rough=.7,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function canvasTex(draw,size=256){let c=document.createElement('canvas');c.width=c.height=size;let x=c.getContext('2d');draw(x,size);let t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}
+function woodTexture(){return canvasTex((x,s)=>{x.fillStyle='#8b5635';x.fillRect(0,0,s,s);for(let i=0;i<150;i++){let y=Math.random()*s;x.strokeStyle=`rgba(${40+Math.random()*55},${18+Math.random()*35},${5+Math.random()*18},${.06+Math.random()*.14})`;x.lineWidth=Math.random()*3+1;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(s*.3,y-15,s*.6,y+15,s,y+Math.random()*8-4);x.stroke()}},512)}
+function chaiTexture(){return canvasTex((x,s)=>{x.fillStyle='#a95c2c';x.fillRect(0,0,s,s);for(let i=0;i<1300;i++){let r=Math.random()*5;x.fillStyle=`rgba(${240+Math.random()*15},${145+Math.random()*45},${70+Math.random()*25},${Math.random()*.18})`;x.beginPath();x.arc(Math.random()*s,Math.random()*s,r,0,7);x.fill()}},512)}
+function createScene(){
+ scene=new THREE.Scene();scene.background=new THREE.Color('#4a3025');scene.fog=new THREE.Fog('#4a3025',22,48);
+ camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);camera.position.set(0,15,17);camera.lookAt(0,0,0);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.5:2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('#game').prepend(renderer.domElement);
+ scene.add(new THREE.HemisphereLight('#ffe7c0','#54301c',2));
+ let sun=new THREE.DirectionalLight('#ffd08a',3.2);sun.position.set(-7,13,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+ let fill=new THREE.PointLight('#f49b57',55,25);fill.position.set(8,6,-7);scene.add(fill);
+ world=new THREE.Group();scene.add(world);
+ let wood=new THREE.Mesh(new THREE.BoxGeometry(25,.6,20),new THREE.MeshStandardMaterial({map:woodTexture(),roughness:.78}));wood.position.y=-.5;wood.receiveShadow=true;world.add(wood);
+ let chaiMat=new THREE.MeshStandardMaterial({map:chaiTexture(),color:'#fff0d2',roughness:.2,metalness:.05});
+ chai=new THREE.Mesh(new THREE.PlaneGeometry(21,16,50,40),chaiMat);chai.rotation.x=-Math.PI/2;chai.position.y=-.16;chai.receiveShadow=true;world.add(chai);
+ // table rim and rain-window glow
+ for(let [x,z,sx,sz] of [[0,-8.4,21,.22],[0,8.4,21,.22],[-10.6,0,.22,16],[10.6,0,.22,16]]){let rim=new THREE.Mesh(new THREE.BoxGeometry(sx,.38,sz),mat('#4a2819'));rim.position.set(x,-.08,z);rim.castShadow=true;world.add(rim)}
+ // ceramic saucer destination
+ port=new THREE.Group();let saucer=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.65,.25,48),mat('#f4e4c9',.24));saucer.position.y=.04;saucer.castShadow=true;port.add(saucer);
+ let inner=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,.08,48),mat('#d9a76d',.22));inner.position.y=.19;port.add(inner);
+ let ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,.07,12,64),mat('#fff0d7',.2));ring.rotation.x=Math.PI/2;ring.position.y=.25;port.add(ring);world.add(port);
+ // paper boat
+ boat=new THREE.Group();let paper=mat('#f6e6c8',.48);let hull=new THREE.Mesh(new THREE.ConeGeometry(.55,1.5,3),paper);hull.rotation.x=Math.PI/2;hull.rotation.z=Math.PI;hull.scale.set(1,.65,1);hull.position.y=.24;boat.add(hull);
+ let fold=new THREE.Mesh(new THREE.ConeGeometry(.35,.75,3),mat('#fff5df',.55));fold.rotation.x=Math.PI/2;fold.rotation.z=Math.PI;fold.position.set(0,.42,-.08);boat.add(fold);
+ let stripe=new THREE.Mesh(new THREE.BoxGeometry(.06,.02,.85),mat('#b97b4d'));stripe.position.set(0,.54,.08);boat.add(stripe);
+ boat.traverse(o=>{if(o.isMesh)o.castShadow=true});world.add(boat);
+ // melting ice cube
+ ice=new THREE.Group();let cube=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.9),new THREE.MeshPhysicalMaterial({color:'#b7e8ee',roughness:.12,metalness:0,transparent:true,opacity:.85,transmission:.25,thickness:.4}));cube.castShadow=true;ice.add(cube);
+ let glint=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.55),new THREE.MeshBasicMaterial({color:'#ffffff'}));glint.position.set(-.18,.48,-.12);glint.rotation.z=-.5;ice.add(glint);world.add(ice);
+ // procedural hazards
+ buildHazards();
+ // steam / rain particles
+ const count=lowPerf?20:70;let geo=new THREE.BufferGeometry(),arr=new Float32Array(count*3);for(let i=0;i<count;i++){arr[i*3]=(Math.random()-.5)*19;arr[i*3+1]=Math.random()*3+.2;arr[i*3+2]=(Math.random()-.5)*14}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));let points=new THREE.Points(geo,new THREE.PointsMaterial({color:'#ffe5bd',size:.07,transparent:true,opacity:.32}));points.userData.steam=true;world.add(points);
+}
+let hazards=[];
+function buildHazards(){hazards.forEach(h=>world.remove(h));hazards=[];const st=stages[stage];st.hazards.forEach((h,i)=>{let [x,z,r,type]=h,g=new THREE.Group();let m;
+ if(type==='sugar'){m=new THREE.Mesh(new THREE.BoxGeometry(r*1.6,r*1.6,r*1.6),mat('#fff0d0',.9));m.rotation.set(Math.random()*.2,Math.random(),Math.random()*.2)}
+ else if(type==='biscuit'){m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.9,r*.65,9),mat('#9b5a2d',.95));m.rotation.x=Math.PI/2}
+ else {m=new THREE.Mesh(new THREE.SphereGeometry(r*.65,16,12),mat('#60783c',.75));m.scale.set(1,.7,1.5)}
+ m.castShadow=true;g.add(m);g.position.set(x,.42,z);g.userData={type,baseX:x,baseZ:z,phase:i*1.7,r:r*.9};world.add(g);hazards.push(g);
+ });}
+function setupStage(){let s=stages[stage];$('#stageName').textContent=`TABLE 0${stage+1} / 05` ;$('#stageTitle').textContent=s.name;boat.position.set(s.boat[0],0,s.boat[1]);ice.position.set(s.ice[0],.55,s.ice[1]);port.position.set(s.port[0],0,s.port[1]);melt=s.ice;elapsed=0;done=false;gust=false;$('#gust')?.classList.remove('active');$('#toast').style.opacity=0;$('#iceText').textContent='100%';$('#meltfill').style.width='100%';buildHazards();updateCurrent();}
+let currentLine;
+function updateCurrent(){if(currentLine)world.remove(currentLine);let pts=[new THREE.Vector3(boat.position.x,.34,boat.position.z),new THREE.Vector3(ice.position.x,.45,ice.position.z)];let geo=new THREE.BufferGeometry().setFromPoints(pts);currentLine=new THREE.Line(geo,new THREE.LineDashedMaterial({color:'#a8edf0',dashSize:.24,gapSize:.13,transparent:true,opacity:.9}));currentLine.computeLineDistances();world.add(currentLine)}
+function toast(t){let e=$('#toast');e.textContent=t;e.style.opacity=1;e.style.transform='translate(-50%,0)';setTimeout(()=>{e.style.opacity=0;e.style.transform='translate(-50%,-10px)'},1100)}
+function startGame(){unlockAudio();center.style.display='none';hud.style.opacity=1;playing=true;paused=false;setupStage();tone(520,.2,'triangle',.05,220);last=performance.now();loop(last)}
+function lose(msg){playing=false;done=true;tone(130,.5,'sawtooth',.07,-80);showEnd('THE ICE IS GONE',msg,'TRY AGAIN')}
+function win(){playing=false;done=true;tone(680,.14,'sine',.05,220);tone(900,.25,'sine',.04,100);let key='s'+stage,old=best[key];if(!old||elapsed<old){best[key]=elapsed;localStorage.setItem('saucerBoundBest',JSON.stringify(best))}
+ let medal=elapsed<35?'GOLD':elapsed<55?'SILVER':'BRONZE';showEnd(stage===4?'THE PERFECT LANDING':'SAUCER REACHED!',`Time ${fmt(elapsed)} · ${medal} medal${best[key]===elapsed?' · New best!':''}`,stage===4?'PLAY AGAIN':'NEXT TABLE')}
+function showEnd(title,desc,button){center.style.display='grid';menu.innerHTML=`<h1 style="font-size:clamp(30px,8vw,48px)">${title}</h1><p>${desc}</p><div class="actions"><button class="primary" id="again">${button}</button><button class="secondary" id="menuBtn">TABLE MENU</button></div>`;$('#again').onclick=()=>{if(title==='SAUCER REACHED!'&&stage<4)stage++;else if(title==='THE PERFECT LANDING')stage=0;startGame()};$('#menuBtn').onclick=()=>{stage=0;menu.innerHTML=`<h1>SAUCER<br>BOUND</h1><p>One tiny paper boat. One enormous cup of spilled masala chai. And an ice cube that is very much on borrowed time.</p><button class="primary" id="start">SET SAIL</button>`;$('#start').onclick=startGame;center.style.display='grid';hud.style.opacity=0}}
+function fmt(t){let m=Math.floor(t/60),s=(t%60).toFixed(1).padStart(4,'0');return `${String(m).padStart(2,'0')}:${s}`}
+function update(dt,now){if(!playing||paused)return;elapsed+=dt;let st=stages[stage];let ix=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),iz=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);let sx=joystick.active?joystick.x:ix,sz=joystick.active?joystick.z:iz;let len=Math.hypot(sx,sz);if(len>1){sx/=len;sz/=len}
+ let speed=4.7;let gusting=gust||keys.Space;if(gusting){speed=7.4;melt-=dt*st.rate*1.9;noise(.045,.009,600);if(Math.random()<.08)tone(190+Math.random()*100,.04,'triangle',.012)}
+ else melt-=dt*st.rate;
+ boat.position.x=clamp(boat.position.x+sx*speed*dt,-9.5,9.5);boat.position.z=clamp(boat.position.z+sz*speed*dt,-7.2,7.2);
+ boat.rotation.y=Math.atan2(sx,-sz)*.7;boat.rotation.z=-sx*.12;boat.position.y=.16+Math.sin(now*.006)*.045;
+ // thermal tether: ice follows current with a slight delayed orbit, and melts visibly
+ ice.rotation.y+=dt*.6;let shrink=Math.max(.12,melt/st.ice);ice.scale.setScalar(shrink);ice.position.y=.45*shrink;
+ if(gusting){hazards.forEach((h,i)=>{let dx=h.position.x-boat.position.x,dz=h.position.z-boat.position.z,d=Math.hypot(dx,dz);if(d<4&&d>.01){h.position.x+=dx/d*dt*1.5;h.position.z+=dz/d*dt*1.5}})}
+ hazards.forEach(h=>{let p=h.userData.phase;h.position.y=.42+Math.sin(now*.001+p)*.06;if(h.userData.type==='pod'){h.rotation.x+=dt*.5;h.rotation.z+=dt*.4}let d=Math.hypot(boat.position.x-h.position.x,boat.position.z-h.position.z);if(d<h.userData.r*.8+.4){boat.position.x-=sx*speed*dt*1.5;boat.position.z-=sz*speed*dt*1.5;if(Math.random()<.04)noise(.08,.025,450)}});
+ // honey slow patches
+ let honeyX=2.5+Math.sin(now*.0004)*1.3,honeyZ=3.5;if(Math.hypot(boat.position.x-honeyX,boat.position.z-honeyZ)<1.5){boat.position.x-=sx*speed*dt*.48;boat.position.z-=sz*speed*dt*.48}
+ // wind / ceiling fan shadows
+ if(st.wind){world.rotation.y=Math.sin(now*.00035)*.012*st.wind; if(Math.random()<.03)noise(.04,.006,180)}
+ if(currentLine){let a=currentLine.geometry.attributes.position;a.setXYZ(0,boat.position.x,.34,boat.position.z);a.setXYZ(1,ice.position.x,.45,ice.position.z);a.needsUpdate=true;currentLine.computeLineDistances()}
+ $('#timer').textContent=fmt(elapsed);$('#iceText').textContent=Math.max(0,Math.ceil(melt))+'%';$('#meltfill').style.width=Math.max(0,melt/st.ice*100)+'%';
+ let target=new THREE.Vector3(boat.position.x*.28,0,boat.position.z*.25);camera.position.x+=(target.x-camera.position.x)*dt*1.4;camera.position.z+=(17+target.z-camera.position.z)*dt*1.4;camera.lookAt(target.x,0,target.z);
+ if(melt<=0){lose('Your thermal tether fizzled. The chai won this round.');return}
+ if(Math.hypot(boat.position.x-port.position.x,boat.position.z-port.position.z)<1.55){win();return}
+}
+let last=0;
+function loop(now){if(!playing)return;let dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;update(dt,now);if(playing){renderer.render(scene,camera);raf=requestAnimationFrame(loop)}}
+function resize(){if(!renderer||!camera)return;let w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.fov=clamp(48+(h>w?7:-3),42,58);camera.position.y=h>w?17:15;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.5:2))}
+function miniFallback(){fallback.style.display='grid';$('#fallbackStart').onclick=()=>{$('#mini').style.display='block';let c=$('#minicanvas'),ctx=c.getContext('2d'),x=160,y=340,done=false;function draw(){ctx.clearRect(0,0,320,420);ctx.fillStyle='#a9683d';ctx.fillRect(0,0,320,420);ctx.fillStyle='#f0dfc5';ctx.beginPath();ctx.ellipse(160,55,70,35,0,0,7);ctx.fill();ctx.fillStyle='#b77b48';ctx.beginPath();ctx.arc(160,55,48,0,7);ctx.fill();ctx.fillStyle='#f7e7c6';ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x-13,y+12);ctx.lineTo(x+13,y+12);ctx.closePath();ctx.fill();ctx.fillStyle='#fff0d0';[[90,190],[235,250],[155,300]].forEach(p=>ctx.fillRect(p[0]-14,p[1]-14,28,28));ctx.fillStyle='#aeeaf0';ctx.fillRect(24,30,28,28);requestAnimationFrame(draw)}draw();let drag=e=>{let r=c.getBoundingClientRect();x=clamp((e.clientX-r.left)*320/r.width,15,305);y=clamp((e.clientY-r.top)*420/r.height,80,400)};c.addEventListener('pointermove',e=>{if(e.buttons)drag(e)});c.addEventListener('pointerdown',drag)}}
+try{await new Promise(r=>setTimeout(r,300));THREE=window.THREE;if(!THREE)throw new Error('Three.js missing');createScene();setupStage();window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,180));renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();playing=false;miniFallback()});loading.style.opacity=0;setTimeout(()=>loading.remove(),550);menu.querySelector('#start').onclick=startGame;
+}catch(e){console.warn(e);loading.style.display='none';miniFallback()}
+window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key===' '?'Space':e.key]=true;if(e.key===' '){gust=true}});window.addEventListener('keyup',e=>{keys[e.key===' '?'Space':e.key]=false;if(e.key===' ')gust=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){paused=true;toast('PAUSED · TAKE YOUR TIME')}else if(playing){paused=false;last=performance.now();toast('BACK TO THE CHAI');loop(last)}});
+$('#mute').onclick=()=>{muted=!muted;$('#mute').textContent=muted?'♫̸':'♫';if(!muted){unlockAudio();tone(500,.08)}};
+let joy=$('#joy'),nub=$('#nub');function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=r.width*.34,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}joystick.x=dx/max;joystick.z=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}joy.addEventListener('pointerdown',e=>{unlockAudio();joystick.active=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(joystick.active)joyMove(e)});function joyEnd(){joystick.active=false;joystick.x=joystick.z=0;nub.style.transform=''}joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+let gustBtn=$('#gust');gustBtn.addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();gust=true;gustBtn.classList.add('active');gustBtn.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>gustBtn.addEventListener(ev,()=>{gust=false;gustBtn.classList.remove('active')}));
+document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault());
+</script>
+</body></html>
